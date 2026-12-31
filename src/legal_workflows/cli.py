@@ -1,9 +1,11 @@
-"""Command line entry point: legal-workflows <audit|rename|reductions|treatment> ..."""
+"""Command line entry point: legal-workflows <audit|rename|reductions|treatment|ask> ..."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -91,6 +93,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("request", nargs="?", type=Path, default=SAMPLE_INPUTS / "reduction_request.json")
     p.add_argument("--keep-docx", action="store_true", help="Also keep the editable .docx files")
 
+    p = sub.add_parser("ask", help="Ask the AI case assistant a question (needs an OpenAI API key)")
+    p.add_argument("question", help='For example: "Is Maria Rivera done treating?"')
+    p.add_argument("--as-of", default=None, help="The date to treat as today, YYYY-MM-DD (default: today)")
+    p.add_argument("--model", default=None, help="OpenAI model name (default: OPENAI_MODEL, or the one in loop.py)")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "audit":
@@ -100,6 +107,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "treatment":
             as_of = to_date(args.as_of) or date.today()
             print(f"Saved {run_treatment(args.claim, args.data_dir, args.out, as_of)}")
+        elif args.command == "ask":
+            from .agent.loop import DEFAULT_MODEL
+            from .agent.run import chat
+
+            return asyncio.run(chat(args.question, args.data_dir.resolve(), args.out, to_date(args.as_of) or date.today(),
+                                    args.model or os.environ.get("OPENAI_MODEL") or DEFAULT_MODEL))
         else:
             print(run_reductions(args.request, args.data_dir, args.out, args.keep_docx), end="")
     except AmbiguousClaimError as exc:
