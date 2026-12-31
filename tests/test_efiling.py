@@ -1,6 +1,8 @@
 import json
 from datetime import date
 
+import pytest
+
 from conftest import SAMPLE_INPUTS
 from legal_workflows.efiling.renamer import (
     HIGH, LOW, MEDIUM, clean_part, date_code, rename_all, rename_document,
@@ -57,3 +59,74 @@ def test_sample_inbox_sorted_low_and_medium_first(client):
     order = [r.confidence for r in rename_all(docs, client.list_clients())]
     assert order == sorted(order, key=[LOW, MEDIUM, HIGH].index)
     assert order.count(HIGH) == 2
+
+
+def rename(*plaintiffs, clients=("Maria Rivera",), **changes):
+    """Rename one filing. A client is written "First Last"; the first word is the first name."""
+    roster = [dict(zip(("first_name", "last_name"), c.split(" ", 1))) for c in clients]
+    return rename_document(doc(list(plaintiffs), **changes), roster)
+
+
+def test_accented_letters_become_plain_letters():
+    assert clean_part("José Muñoz") == "JOSE MUNOZ"
+    assert clean_part("Đức Łukasz Søren") == "DUC LUKASZ SOREN"
+
+
+@pytest.mark.parametrize("caption, client", [
+    ("JOSE MUNOZ", "José Muñoz"), ("juan de la cruz", "Juan De La Cruz"), ("Shauna O\u2019Brien", "Shauna O'Brien"),
+    ("Thomas Reed, Jr.", "Thomas Reed Jr."),
+])
+def test_same_name_written_differently_is_high(caption, client):
+    r = rename(caption, clients=[client])
+    assert (r.confidence, r.client, r.reasons) == (HIGH, client, [])
+
+
+@pytest.mark.parametrize("caption, client", [
+    ("M. Rivera", "Maria Rivera"), ("Maria L. Rivera", "Maria Rivera"), ("Maria Rivera", "M. Rivera"),
+    ("Maria Rivera Jr.", "Maria Rivera"), ("Estate of Maria Rivera", "Maria Rivera"),
+    ("Maria Rivera, Individually and as Next Friend of A.R.", "Maria Rivera"),
+])
+def test_partial_name_is_medium_with_a_reason(caption, client):
+    r = rename(caption, clients=[client])
+    assert (r.confidence, r.client) == (MEDIUM, client)
+    assert r.reasons
+
+
+@pytest.mark.parametrize("caption", ["Sofia Rivera", "Miguel Rivera", "Rivera Maria"])
+def test_someone_else_is_never_filed_under_a_client(caption):
+    r = rename(caption)
+    assert (r.confidence, r.client) == (LOW, "")
+    assert "UNKNOWN CLIENT" in r.new_filename and "not in the client list" in r.reasons[0]
+
+
+def test_name_that_fits_two_clients_is_not_guessed():
+    r = rename("Perez", clients=["Carlos Perez", "Luis Perez"])
+    assert (r.confidence, r.client) == (LOW, "")
+    assert "Carlos Perez, Luis Perez" in r.reasons[0]
+
+
+def test_father_and_son_need_a_person():
+    r = rename("Thomas Reed", clients=["Thomas Reed", "Thomas Reed Jr."])
+    assert r.confidence == MEDIUM and "Thomas Reed Jr." in r.reasons[0]
+
+
+@pytest.mark.parametrize("received", ["", None, "10/07/2026"])
+def test_missing_or_unusual_date_is_flagged(received):
+    r = rename("Maria Rivera", received=received)
+    assert r.confidence == MEDIUM and "eceived date" in r.reasons[0]
+    assert r.new_filename.startswith("UNKNOWN DATE ")
+
+
+def test_letters_a_filename_would_lose_are_flagged():
+    assert rename("Li \u738b", clients=["Li \u738b"]).confidence == MEDIUM
+
+
+def test_no_two_files_get_the_same_name():
+    first, copy, other = (doc(["Maria Rivera"], cause_number=c) for c in ("DC-1", "dc-1", "DC-2"))
+    for i, d in enumerate((first, copy, other)):
+        d["original_filename"] = f"{i}.pdf"
+    results = {r.original_filename: r for r in rename_all([first, copy, other], CLIENTS)}
+    assert len({r.new_filename for r in results.values()}) == 3
+    assert results["0.pdf"].confidence == HIGH
+    assert results["1.pdf"].confidence == MEDIUM and "second copy of 0.pdf" in results["1.pdf"].reasons[0]
+    assert results["2.pdf"].confidence == MEDIUM and "what makes this one different" in results["2.pdf"].reasons[0]

@@ -10,4 +10,4 @@
 
 - `MTC_2026.pdf` (LOW): Multiple plaintiffs (2); confirm which one is our client
 - `scan0042.pdf` (LOW): Caption is unclear or no plaintiff could be read; Missing from caption: cause number, court, description
-- `pop.pdf` (MEDIUM): Caption name 'M. Rivera' only matches client Maria Rivera by last name; Missing from caption: court
+- `pop.pdf` (MEDIUM): Caption name 'M. Rivera' only partly matches client Maria Rivera; Missing from caption: court

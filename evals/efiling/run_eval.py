@@ -2,7 +2,9 @@
 
     python evals/efiling/run_eval.py
 
-Reads cases.csv (the answer key) and clients.csv, then writes results.md and results.svg.
+Reads the answer keys and clients.csv, then writes results.md and results.svg.
+cases.csv is the main set. fresh_cases.csv was written before the first round of fixes and not used
+to make them, so it shows whether a fix works on names it was not built for.
 This checks the naming rules in Python. It does not test how well an AI model reads a PDF.
 """
 
@@ -83,8 +85,8 @@ def score(cases: list[dict], clients: list[dict]) -> list[Score]:
     return scores
 
 
-def run() -> list[Score]:
-    return score(read_csv("cases.csv"), read_csv("clients.csv"))
+def run(name: str = "cases.csv") -> list[Score]:
+    return score(read_csv(name), read_csv("clients.csv"))
 
 
 def shared_names(scores: list[Score]) -> list[str]:
@@ -92,9 +94,26 @@ def shared_names(scores: list[Score]) -> list[str]:
     return [name for name, count in counts.items() if count > 1]
 
 
-def report(scores: list[Score]) -> str:
-    def of(rows):
-        return f"{sum(s.right for s in rows)} of {len(rows)}"
+def of(rows: list[Score]) -> str:
+    return f"{sum(s.right for s in rows)} of {len(rows)}"
+
+
+def wrong_results(scores: list[Score]) -> list[str]:
+    if all(s.right for s in scores):
+        return ["None."]
+    lines = ["| Case | What it tests | The tool said | It should be |", "|---|---|---|---|"]
+    for s in scores:
+        if not s.right:
+            want = s.case["expected_filename"] or (
+                "no client named; ask a person" if not s.case["expected_client"] else "flagged for a person")
+            if s.rating == HIGH and s.case["expected_confidence"] != HIGH and s.filename == want:
+                want = "same name, but flagged for a person"
+            lines.append(f"| {s.case['id']} | {s.case['tests']} | {s.rating}: `{s.filename}` "
+                         f"| {s.case['expected_confidence']}: {want} |")
+    return lines
+
+
+def report(scores: list[Score], fresh: list[Score]) -> str:
 
     review = [s for s in scores if s.case["expected_confidence"] != HIGH]
     clear = [s for s in scores if s.case["expected_confidence"] == HIGH]
@@ -121,17 +140,11 @@ def report(scores: list[Score]) -> str:
         "## By type of case", "", "| Group | Right |", "|---|---|",
         *(f"| {g} | {of([s for s in scores if s.case['group'] == g])} |"
           for g in dict.fromkeys(s.case["group"] for s in scores)), "",
-        "## Every wrong result", "",
-        "| Case | What it tests | The tool said | It should be |", "|---|---|---|---|",
+        "## Every wrong result", "", *wrong_results(scores), "",
+        "## Fresh cases", "",
+        f"**{of(fresh)} right**, and HIGH was right {of([s for s in fresh if s.rating == HIGH])} times. These were "
+        "written before the first round of", "fixes and not used to make them.", "", *wrong_results(fresh),
     ]
-    for s in scores:
-        if not s.right:
-            want = s.case["expected_filename"] or (
-                "no client named; ask a person" if not s.case["expected_client"] else "flagged for a person")
-            if s.rating == HIGH and s.case["expected_confidence"] != HIGH and s.filename == want:
-                want = "same name, but flagged for a person"
-            lines.append(f"| {s.case['id']} | {s.case['tests']} | {s.rating}: `{s.filename}` "
-                         f"| {s.case['expected_confidence']}: {want} |")
     lines += ["", "## Reasons the tool gave", "", "| Case | What it tests | Rating | Reason |", "|---|---|---|---|",
               *(f"| {s.case['id']} | {s.case['tests']} | {s.rating} | {'; '.join(s.reasons)} |" for s in flags)]
     return "\n".join(lines) + "\n"
@@ -170,10 +183,10 @@ def chart(scores: list[Score]) -> str:
 
 
 def main() -> None:
-    scores = run()
-    (HERE / "results.md").write_text(report(scores), encoding="utf-8")
+    scores, fresh = run(), run("fresh_cases.csv")
+    (HERE / "results.md").write_text(report(scores, fresh), encoding="utf-8")
     (HERE / "results.svg").write_text(chart(scores), encoding="utf-8")
-    print(report(scores))
+    print(report(scores, fresh))
 
 
 if __name__ == "__main__":
