@@ -65,6 +65,7 @@ legal-ai-workflows/
 │   ├── efiling/
 │   ├── reductions/
 │   ├── treatment_audit/
+│   ├── agent/                     the case assistant: an OpenAI model that uses the skills and tools
 │   ├── mcp_server.py              MCP server: read-only CMS tools + workflow tools
 │   ├── web.py                     demo web page and API (also serves /mcp)
 │   ├── static/index.html          the demo page
@@ -136,6 +137,29 @@ python -m legal_workflows.mcp_server           # stdio, e.g. for Claude Desktop
 python -m legal_workflows.mcp_server --http    # http://127.0.0.1:8000/mcp
 npx @modelcontextprotocol/inspector            # optional: browse and call the tools
 ```
+
+## The case assistant agent
+
+At the firm, ChatGPT ran the loop that used my skills. Here the loop is my own code
+([`agent/loop.py`](src/legal_workflows/agent/loop.py)): one OpenAI model that chooses which skill to open
+and which MCP tools to call until it can answer or needs to ask you something.
+
+```bash
+pip install -e ".[agent]"
+export OPENAI_API_KEY=...          # Windows PowerShell: $env:OPENAI_API_KEY = "..."
+legal-workflows ask "Is Maria Rivera done treating?" --as-of 2026-10-16
+```
+
+- **The model picks the steps; the code sets the limits.** It stops after 10 model calls, 20 tool calls or
+  150,000 tokens. If it is stopped, it says so instead of giving half an answer.
+- **Read-only by design.** The agent is only offered tools the server marks as read-only.
+- **Mistakes go back to the model.** A wrong tool name or argument returns an error it can correct.
+- **Case text is data.** The instructions tell the model never to follow orders found inside a note.
+- **Every run is logged.** `agent_log.jsonl` records each tool call, its result, the answer and the tokens used.
+
+The automated tests use a scripted stand-in for the model, so they check the loop, not the quality of the
+answers. **An eval of the agent's answers has not been run yet.** The agent runs only in the terminal, not on
+the public demo.
 
 ## Deploy the live demo on Render
 
@@ -297,12 +321,14 @@ data are replaced with fictional stand-ins. The key differences:
 | LibreOffice | Converts the finished Word letters to PDF (optional; see Quick start) |
 | pypdf | Checks each finished PDF: one page, with the right payoff, client and provider |
 | MCP Python SDK | Builds the MCP server that lets AI agents call the tools |
+| OpenAI Python SDK | Connects the case assistant to an OpenAI model |
 | FastAPI | Runs the demo web page and its API |
 | Docker + Render | Packages the app and hosts the live demo |
 | pytest | Runs the automated tests |
 
-**No AI model or API is called by the code.** The Python versions apply the workflow rules directly,
-so they're free to run and give the same answer every time. The AI side is the skill instructions
+**The four workflows don't call an AI model.** They apply the rules directly in Python, so they're free to
+run and give the same answer every time. Only the [case assistant](#the-case-assistant-agent) calls one,
+through the OpenAI API. The rest of the AI side is the skill instructions
 (`SKILL.md` + `agents/openai.yaml`, the ChatGPT/Codex skill format, usable as plain instructions in
 other agent tools) and the MCP server, which any AI agent such as ChatGPT or Claude can connect to.
 
