@@ -50,7 +50,8 @@ Reconcile provider names, treatment dates and amounts against the bills and reco
 
 Once the client is done treating, confirm final balances and completeness from `billing` and
 `records`. Check `intake` only to explain a discrepancy. **A document found in more than one folder
-is one document**: never count it as a second charge or a second course of treatment.
+is one document**: never count it as a second charge or a second course of treatment. If a bill or
+record is found only in `archive`, leave it out of the totals and flag it, in case it was misfiled.
 
 ## 4. Output
 

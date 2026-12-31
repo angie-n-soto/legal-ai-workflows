@@ -246,3 +246,74 @@ def test_bill_without_an_amount_does_not_look_like_a_mismatch():
 
 def test_a_charge_that_really_is_zero_stays_zero():
     assert money_case([0], [0]).lines[0].amount == "$0.00"
+
+
+# --- The archive folder is reference only: its bills are flagged, never counted ---------------
+
+def document(folder, kind="bill", amount=900, start="2026-03-10", end="2026-06-30", **extra):
+    doc = {"doc_id": f"{folder}-{kind}-{amount}", "folder": folder, "kind": kind, "provider": "Metro Pain & Spine",
+           "service_from": start, "service_to": end, "final": True, **extra}
+    return doc if kind == "record" else {**doc, "amount": amount}
+
+
+def archive_case(*documents, charge=None):
+    ledger = [] if charge is None else [{"ledger_id": 1, "payee": "Metro Pain & Spine", "charge": charge,
+                                         "entry_type": "Medical Expense", "date": "2026-06-30"}]
+    report = audit_case({}, [], ledger, [DISCHARGED], list(documents), AS_OF)
+    return report, report.lines[0], flags_for(report, "Metro Pain & Spine")
+
+
+def test_bill_only_in_the_archive_is_flagged_not_counted():
+    report, line, issues = archive_case(document("archive"))
+    assert line.amount == "MISSING" and "900" not in report.total_amount
+    assert any("only in the archive folder" in f and "$900.00" in f for f in issues)
+    assert not any("intake" in f for f in issues)
+
+
+def test_archive_bill_does_not_change_a_total_that_has_other_bills():
+    _, line, issues = archive_case(document("billing", amount=3600), document("archive"))
+    assert line.amount == "$3,600.00"
+    assert any("only in the archive folder" in f for f in issues)
+
+
+def test_archive_bill_does_not_support_a_ledger_entry():
+    _, line, issues = archive_case(document("archive"), charge=900)
+    assert line.amount == "$900.00"  # from the ledger
+    assert any("no supporting bill" in f for f in issues)
+    assert any("only in the archive folder" in f for f in issues)
+
+
+@pytest.mark.parametrize("prints", [("same", "same"), (None, None), ("one", "two")])
+def test_archive_copy_of_a_counted_bill_is_ignored(prints):
+    kept, copy = prints
+    _, line, issues = archive_case(document("billing", fingerprint=kept), document("archive", fingerprint=copy))
+    assert line.amount == "$900.00"
+    assert not any("archive" in f for f in issues)
+
+
+def test_records_only_in_the_archive_are_still_missing():
+    _, line, issues = archive_case(document("billing", start=None, end=None), document("archive", "record"))
+    assert line.period == "Unknown"
+    assert "Missing medical records" in issues
+    assert any("Record found only in the archive folder" in f for f in issues)
+
+
+def test_recent_visit_in_the_archive_still_raises_the_doubt():
+    _, line, _ = archive_case(document("billing"), document("archive", start="2026-10-09", end="2026-10-09"))
+    assert line.possibly_treating and "10/09/2026" in line.status_reason
+
+
+def test_archive_folder_name_in_capitals_is_not_counted():
+    assert archive_case(document("Archive"))[1].amount == "MISSING"
+
+
+def test_archive_bill_without_an_amount():
+    _, line, issues = archive_case(document("archive", amount=None))
+    assert line.amount == "MISSING"
+    assert any("only in the archive folder" in f and "no amount" in f for f in issues)
+
+
+def test_archive_copy_never_replaces_the_copy_in_another_folder():
+    _, line, issues = archive_case(document("archive", fingerprint="x"), document("other", fingerprint="x"))
+    assert line.amount == "$900.00"
+    assert not any("archive" in f for f in issues)
