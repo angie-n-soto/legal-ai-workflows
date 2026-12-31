@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import csv
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from legal_workflows.efiling.renamer import HIGH, LOW, MEDIUM, rename_document
+from legal_workflows.efiling.renamer import HIGH, LOW, MEDIUM, rename_all, rename_document
 
 HERE = Path(__file__).parent
 RATINGS = [HIGH, MEDIUM, LOW]
@@ -26,16 +26,24 @@ class Score:
     rating: str
     client: str
     filename: str
+    reasons: list[str] = field(default_factory=list)
 
     @property
     def right(self) -> bool:
         """The right client, and the right filename when the key gives one.
 
+        HIGH tells people they need not check, so HIGH on a case that needs a person is wrong.
         A blank expected_client means only a person can tell, so naming anyone is a wrong guess.
         """
+        if self.rating == HIGH and self.case["expected_confidence"] != HIGH:
+            return False
         if self.rating == CRASHED or self.client != self.case["expected_client"]:
             return False
         return self.case["expected_filename"] in ("", self.filename)
+
+    @property
+    def wrong_client(self) -> bool:
+        return self.client not in ("", self.case["expected_client"])
 
 
 def read_csv(name: str) -> list[dict]:
@@ -43,8 +51,8 @@ def read_csv(name: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def score(case: dict, clients: list[dict]) -> Score:
-    document = {
+def to_document(case: dict) -> dict:
+    return {
         "original_filename": f"case_{case['id']}.pdf",
         "received": case["received"],
         "caption": {
@@ -55,16 +63,28 @@ def score(case: dict, clients: list[dict]) -> Score:
             "legible": case["legible"] == "yes",
         },
     }
-    try:
-        result = rename_document(document, clients)
-    except Exception as exc:  # A crash is a result to report, not a reason to stop the eval.
-        return Score(case, CRASHED, "", f"{type(exc).__name__}")
-    return Score(case, result.confidence, result.client, result.new_filename)
+
+
+def score(cases: list[dict], clients: list[dict]) -> list[Score]:
+    """Rename every case as one batch. A case that crashes on its own is set aside first."""
+    documents, crashes = [], {}
+    for case in cases:
+        document = to_document(case)
+        try:
+            rename_document(document, clients)
+            documents.append(document)
+        except Exception as exc:  # A crash is a result to report, not a reason to stop the eval.
+            crashes[case["id"]] = Score(case, CRASHED, "", type(exc).__name__)
+    results = {r.original_filename: r for r in rename_all(documents, clients)}
+    scores = []
+    for case in cases:
+        r = results.get(f"case_{case['id']}.pdf")
+        scores.append(Score(case, r.confidence, r.client, r.new_filename, r.reasons) if r else crashes[case["id"]])
+    return scores
 
 
 def run() -> list[Score]:
-    clients = read_csv("clients.csv")
-    return [score(case, clients) for case in read_csv("cases.csv")]
+    return score(read_csv("cases.csv"), read_csv("clients.csv"))
 
 
 def shared_names(scores: list[Score]) -> list[str]:
@@ -78,7 +98,8 @@ def report(scores: list[Score]) -> str:
 
     review = [s for s in scores if s.case["expected_confidence"] != HIGH]
     clear = [s for s in scores if s.case["expected_confidence"] == HIGH]
-    flagged = sum(s.rating in (MEDIUM, LOW) for s in review)
+    flags = [s for s in scores if s.rating in (MEDIUM, LOW)]
+    flagged = sum(s in flags for s in review)
     lines = [
         "# E-filing renamer: eval results", "",
         "Made by `python evals/efiling/run_eval.py`. Do not edit by hand.", "",
@@ -91,6 +112,9 @@ def report(scores: list[Score]) -> str:
         f"- Cases that needed a person: **{flagged} of {len(review)}** were flagged MEDIUM or LOW.",
         f"- Clear cases: **{sum(s.rating == HIGH for s in clear)} of {len(clear)}** were rated HIGH. "
         "The rest were sent to a person for no reason.",
+        f"- Filed under the wrong client if nobody checks: **{sum(s.wrong_client for s in scores)}**.",
+        f"- Flags that give a reason: **{sum(bool(s.reasons) for s in flags)} of {len(flags)}**. "
+        "Read them below; this does not check that the reason is a good one.",
         f"- Crashes: **{sum(s.rating == CRASHED for s in scores)}**. One crash stops the whole batch.",
         f"- Filenames given to more than one document: **{len(shared_names(scores))}**"
         + "".join(f" (`{name}`)" for name in shared_names(scores)) + ".", "",
@@ -104,8 +128,12 @@ def report(scores: list[Score]) -> str:
         if not s.right:
             want = s.case["expected_filename"] or (
                 "no client named; ask a person" if not s.case["expected_client"] else "flagged for a person")
+            if s.rating == HIGH and s.case["expected_confidence"] != HIGH and s.filename == want:
+                want = "same name, but flagged for a person"
             lines.append(f"| {s.case['id']} | {s.case['tests']} | {s.rating}: `{s.filename}` "
                          f"| {s.case['expected_confidence']}: {want} |")
+    lines += ["", "## Reasons the tool gave", "", "| Case | What it tests | Rating | Reason |", "|---|---|---|---|",
+              *(f"| {s.case['id']} | {s.case['tests']} | {s.rating} | {'; '.join(s.reasons)} |" for s in flags)]
     return "\n".join(lines) + "\n"
 
 

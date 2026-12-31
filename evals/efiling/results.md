@@ -2,7 +2,7 @@
 
 Made by `python evals/efiling/run_eval.py`. Do not edit by hand.
 
-**26 of 40 cases right.** These are 40 made-up filings chosen to be difficult, so this
+**26 of 42 cases right.** These are 42 made-up filings chosen to be difficult, so this
 is not how often the tool is right in daily use.
 
 ![Right and wrong results for each confidence rating](results.svg)
@@ -11,14 +11,16 @@ is not how often the tool is right in daily use.
 
 | The tool said | Right |
 |---|---|
-| HIGH | 14 of 18 |
+| HIGH | 14 of 20 |
 | MEDIUM | 5 of 7 |
 | LOW | 7 of 14 |
 
-- Cases that needed a person: **15 of 16** were flagged MEDIUM or LOW.
+- Cases that needed a person: **15 of 18** were flagged MEDIUM or LOW.
 - Clear cases: **18 of 24** were rated HIGH. The rest were sent to a person for no reason.
+- Filed under the wrong client if nobody checks: **2**.
+- Flags that give a reason: **21 of 21**. Read them below; this does not check that the reason is a good one.
 - Crashes: **1**. One crash stops the whole batch.
-- Filenames given to more than one document: **1** (`20261007 JOHNSON DEREK MOTION`).
+- Filenames given to more than one document: **1** (`20261007 JOHNSON DEREK MOTION TO COMPEL`).
 
 ## By type of case
 
@@ -26,10 +28,10 @@ is not how often the tool is right in daily use.
 |---|---|
 | Everyday | 11 of 11 |
 | Accents | 0 of 6 |
-| Other name shapes | 2 of 7 |
+| Other name shapes | 2 of 8 |
 | Needs a person | 8 of 10 |
 | Missing details | 3 of 4 |
-| Same name twice | 2 of 2 |
+| Duplicates and versions | 2 of 3 |
 
 ## Every wrong result
 
@@ -49,3 +51,31 @@ is not how often the tool is right in daily use.
 | 27 | Two plaintiffs, both are clients | LOW: `20261016 PEREZ CARLOS ORIGINAL PETITION` | LOW: no client named; ask a person |
 | 30 | Different person with a client's last name | MEDIUM: `20261023 RIVERA MARIA ORIGINAL PETITION` | LOW: no client named; ask a person |
 | 38 | No received date | CRASHED: `TypeError` | MEDIUM: flagged for a person |
+| 40 | Same filing received again; keep one copy | HIGH: `20261007 JOHNSON DEREK MOTION TO COMPEL` | MEDIUM: flagged for a person |
+| 42 | Two clients, one is Jr.; caption leaves it out | HIGH: `20261029 REED THOMAS NOTICE OF HEARING` | MEDIUM: same name, but flagged for a person |
+
+## Reasons the tool gave
+
+| Case | What it tests | Rating | Reason |
+|---|---|---|---|
+| 13 | Court left the accents out | LOW | No plaintiff in the caption matches a firm client |
+| 15 | Court left the accent out | MEDIUM | Caption name 'ZOE WALKER' only matches client Zoë Walker by last name |
+| 18 | Three-word last name | LOW | No plaintiff in the caption matches a firm client |
+| 19 | Three-word last name in all caps | LOW | No plaintiff in the caption matches a firm client |
+| 20 | Two-word last name | LOW | No plaintiff in the caption matches a firm client |
+| 22 | Curly apostrophe in the caption | LOW | No plaintiff in the caption matches a firm client |
+| 23 | Middle initial not in the client list | MEDIUM | Caption name 'Maria L. Rivera' only matches client Maria Rivera by last name |
+| 24 | Jr. in caption; could be a relative | LOW | No plaintiff in the caption matches a firm client |
+| 25 | Two plaintiffs, client listed first | LOW | Multiple plaintiffs (2); confirm which one is our client |
+| 26 | Two plaintiffs, client listed second | LOW | Multiple plaintiffs (2); confirm which one is our client |
+| 27 | Two plaintiffs, both are clients | LOW | Multiple plaintiffs (2); confirm which one is our client; More than one plaintiff matches a firm client: Carlos Perez, Luis Perez |
+| 28 | Last name only, two clients share it | LOW | No plaintiff in the caption matches a firm client |
+| 29 | Not a client | LOW | No plaintiff in the caption matches a firm client |
+| 30 | Different person with a client's last name | MEDIUM | Caption name 'Sofia Rivera' only matches client Maria Rivera by last name |
+| 31 | Misspelled last name | LOW | No plaintiff in the caption matches a firm client |
+| 32 | Nothing readable | LOW | Caption is unclear or no plaintiff could be read; Missing from caption: cause number, court, description |
+| 33 | Unclear caption, name still readable | LOW | Caption is unclear or no plaintiff could be read |
+| 34 | First initial only | MEDIUM | Caption name 'M. Rivera' only matches client Maria Rivera by last name |
+| 35 | No court | MEDIUM | Missing from caption: court |
+| 36 | No cause number | MEDIUM | Missing from caption: cause number |
+| 37 | No description | MEDIUM | Missing from caption: description |

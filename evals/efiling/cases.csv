@@ -37,5 +37,7 @@
 36,Missing details,No cause number,2026-06-02,Linh Nguyen,,"District Court, Example County, Texas",Original Petition,yes,MEDIUM,Linh Nguyen,20260602 NGUYEN LINH ORIGINAL PETITION
 37,Missing details,No description,2026-06-03,Robert Hall,DC-26-01037,"District Court, Example County, Texas",,yes,MEDIUM,Robert Hall,
 38,Missing details,No received date,,Linh Nguyen,DC-26-01038,"District Court, Example County, Texas",Notice of Hearing,yes,MEDIUM,Linh Nguyen,
-39,Same name twice,First of two motions on one day,2026-10-07,Derek Johnson,DC-26-01039,"District Court, Example County, Texas",Motion,yes,HIGH,Derek Johnson,20261007 JOHNSON DEREK MOTION
-40,Same name twice,Second motion the same day,2026-10-07,Derek Johnson,DC-26-01040,"District Court, Example County, Texas",Motion,yes,HIGH,Derek Johnson,20261007 JOHNSON DEREK MOTION
+39,Duplicates and versions,Filing received,2026-10-07,Derek Johnson,DC-26-01039,"District Court, Example County, Texas",Motion to Compel,yes,HIGH,Derek Johnson,20261007 JOHNSON DEREK MOTION TO COMPEL
+40,Duplicates and versions,Same filing received again; keep one copy,2026-10-07,Derek Johnson,DC-26-01039,"District Court, Example County, Texas",Motion to Compel,yes,MEDIUM,Derek Johnson,
+41,Duplicates and versions,Amended version says so in its name,2026-10-07,Derek Johnson,DC-26-01039,"District Court, Example County, Texas",Amended Motion to Compel,yes,HIGH,Derek Johnson,20261007 JOHNSON DEREK AMENDED MOTION TO COMPEL
+42,Other name shapes,"Two clients, one is Jr.; caption leaves it out",2026-10-29,Thomas Reed,DC-26-01042,"District Court, Example County, Texas",Notice of Hearing,yes,MEDIUM,Thomas Reed,20261029 REED THOMAS NOTICE OF HEARING

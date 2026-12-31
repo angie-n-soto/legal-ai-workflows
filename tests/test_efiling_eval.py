@@ -29,27 +29,41 @@ def test_answer_key_is_complete_and_follows_the_naming_rule():
             assert c["expected_confidence"] != "HIGH", f"{where}: a sure answer needs a filename"
 
 
+def one(**changes):
+    return score([{**CASE, **changes}], CLIENTS)[0]
+
+
 def test_right_needs_both_the_client_and_the_filename():
-    assert score(CASE, CLIENTS).right
-    assert not score({**CASE, "expected_filename": "20261007 RIVERA MARIA MOTION"}, CLIENTS).right
-    # When only a person can tell, naming a client is a wrong guess.
-    ask = {**CASE, "expected_client": "", "expected_filename": "", "expected_confidence": "LOW"}
-    assert not score(ask, CLIENTS).right
-    assert score({**ask, "plaintiffs": "Pat Stranger"}, CLIENTS).right
+    assert one().right
+    assert not one(expected_filename="20261007 RIVERA MARIA MOTION").right
 
 
-def test_a_crash_is_reported_as_wrong(monkeypatch):
-    def broken(document, clients):
-        raise ValueError("bad row")
+def test_naming_a_client_is_wrong_when_only_a_person_can_tell():
+    ask = {"expected_client": "", "expected_filename": "", "expected_confidence": "LOW", "legible": "no"}
+    guessed = one(**ask)
+    assert guessed.rating == "LOW" and guessed.wrong_client and not guessed.right
+    assert one(**ask, plaintiffs="Pat Stranger").right
 
-    monkeypatch.setattr(run_eval, "rename_document", broken)
-    result = score(CASE, CLIENTS)
-    assert result.rating == run_eval.CRASHED and not result.right
+
+def test_high_is_wrong_when_a_person_should_check():
+    result = one(expected_confidence="MEDIUM")
+    assert result.rating == "HIGH" and not result.right
+
+
+def test_one_crash_is_reported_and_the_rest_still_run(monkeypatch):
+    def breaks_on_first(document, clients):
+        if document["original_filename"] == "case_1.pdf":
+            raise ValueError("bad row")
+
+    monkeypatch.setattr(run_eval, "rename_document", breaks_on_first)
+    first, second = score([CASE, {**CASE, "id": "2"}], CLIENTS)
+    assert first.rating == run_eval.CRASHED and not first.right
+    assert second.right
 
 
 def test_shared_filenames_are_reported():
-    assert shared_names([score(CASE, CLIENTS)]) == []
-    assert shared_names([score(CASE, CLIENTS)] * 2) == ["20261007 RIVERA MARIA ORDER"]
+    assert shared_names([one()]) == []
+    assert shared_names([one(), one(id="2")]) == ["20261007 RIVERA MARIA ORDER"]
 
 
 def test_saved_results_are_up_to_date():
