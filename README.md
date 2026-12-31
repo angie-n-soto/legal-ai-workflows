@@ -73,7 +73,8 @@ legal-ai-workflows/
 ├── sample_inputs/                 an e-filing inbox and a reduction request
 ├── examples/                      outputs generated from the sample data
 ├── Dockerfile, render.yaml        deployment for the live demo
-└── tests/                         pytest suite (45 tests)
+├── evals/efiling/                 answer key and scores for the e-filing renamer
+└── tests/                         pytest suite (50 tests)
 ```
 
 ## Quick start
@@ -188,6 +189,23 @@ Rows needing review sort to the top, each with the reason. Dates keep their lead
 caption fields that have already been extracted, and identifies "our client" by matching plaintiffs
 against the firm's client list.*
 
+### Eval: is `HIGH` really right?
+
+People trust the confidence rating, so I measured it. [`evals/efiling/cases.csv`](evals/efiling/cases.csv)
+holds 40 made-up filings with the correct answer written down before the tool ran.
+
+![Right and wrong results for each confidence rating](evals/efiling/results.svg)
+
+On the first run, `HIGH` was right 14 of 18 times. All four misses were names or words with accents:
+`José Muñoz` became `MU OZ JOS`. The cases were chosen to be difficult, so this is not how often the
+tool is right in daily use. [Full results](evals/efiling/results.md), including every wrong answer.
+
+```bash
+python evals/efiling/run_eval.py
+```
+
+This scores the Python naming rules. It does not yet score how well an AI model reads the captions.
+
 ## 3. Provider Reductions
 
 **Skill:** [`skills/provider-reductions`](skills/provider-reductions/SKILL.md) ·
@@ -251,7 +269,7 @@ data are replaced with fictional stand-ins. The key differences:
 | **Who runs the workflow** | A ChatGPT agent following the skill instructions | The same instructions, plus Python versions of the rules that run and can be tested without ChatGPT |
 | **Reading documents** | ChatGPT read the PDFs, captions and notes | The Python versions start from information already pulled out of the documents |
 | **Letter templates** | The firm's approved templates | Generic templates I wrote from scratch |
-| **Trying it out** | Used internally by the litigation team | A public demo page, 45 automated tests and a Render deployment |
+| **Trying it out** | Used internally by the litigation team | A public demo page, 50 automated tests and a Render deployment |
 
 ## Tech
 
@@ -265,7 +283,7 @@ data are replaced with fictional stand-ins. The key differences:
 | MCP Python SDK | Builds the MCP server that lets AI agents call the tools |
 | FastAPI | Runs the demo web page and its API |
 | Docker + Render | Packages the app and hosts the live demo |
-| pytest | Runs the 45 automated tests |
+| pytest | Runs the 50 automated tests |
 
 **No AI model or API is called by the code.** The Python versions apply the workflow rules directly,
 so they're free to run and give the same answer every time. The AI side is the skill instructions
@@ -274,7 +292,8 @@ other agent tools) and the MCP server, which any AI agent such as ChatGPT or Cla
 
 ## Improving these workflows
 
-These are planned next steps, not features that exist yet.
+These are planned next steps. Only the [e-filing renamer eval](#eval-is-high-really-right) exists so far, and
+it scores the Python rules, not the AI agent.
 
 ### 1. Evals: measure how well the agent follows each skill
 

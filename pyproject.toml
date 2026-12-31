@@ -25,5 +25,5 @@ where = ["src"]
 legal_workflows = ["static/*"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "evals/efiling"]
 testpaths = ["tests"]

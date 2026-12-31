@@ -1,0 +1,41 @@
+﻿id,group,tests,received,plaintiffs,cause_number,court,description,legible,expected_confidence,expected_client,expected_filename
+1,Everyday,Plain petition,2026-10-07,Maria Rivera,DC-26-01001,"District Court, Example County, Texas",Plaintiff's Original Petition,yes,HIGH,Maria Rivera,20261007 RIVERA MARIA PLAINTIFFS ORIGINAL PETITION
+2,Everyday,January date keeps its zero,2026-01-11,Linh Nguyen,DC-26-01002,"District Court, Example County, Texas",Notice of Hearing,yes,HIGH,Linh Nguyen,20260111 NGUYEN LINH NOTICE OF HEARING
+3,Everyday,Single-digit day keeps its zero,2026-10-08,Derek Johnson,DC-26-01003,"District Court, Example County, Texas",Motion for Continuance,yes,HIGH,Derek Johnson,20261008 JOHNSON DEREK MOTION FOR CONTINUANCE
+4,Everyday,"Defense filing, still our client's name",2026-12-01,Maria Rivera,DC-26-01004,"District Court, Example County, Texas",Defendant's Answer,yes,HIGH,Maria Rivera,20261201 RIVERA MARIA DEFENDANTS ANSWER
+5,Everyday,Caption in all caps,2026-03-05,MARIA RIVERA,DC-26-01005,"District Court, Example County, Texas",ORDER SETTING TRIAL,yes,HIGH,Maria Rivera,20260305 RIVERA MARIA ORDER SETTING TRIAL
+6,Everyday,Dash and period in description,2026-02-28,Robert Hall,DC-26-01006,"District Court, Example County, Texas",Notice of Deposition - Dr. Ellis,yes,HIGH,Robert Hall,20260228 HALL ROBERT NOTICE OF DEPOSITION DR ELLIS
+7,Everyday,Parentheses in description,2026-06-15,Robert Hall,DC-26-01007,"District Court, Example County, Texas",Motion to Compel (Second),yes,HIGH,Robert Hall,20260615 HALL ROBERT MOTION TO COMPEL SECOND
+8,Everyday,Short code as description,2026-09-30,Linh Nguyen,DC-26-01008,"District Court, Example County, Texas",POP,yes,HIGH,Linh Nguyen,20260930 NGUYEN LINH POP
+9,Everyday,Next calendar year,2027-01-04,Derek Johnson,DC-26-01009,"District Court, Example County, Texas",Agreed Scheduling Order,yes,HIGH,Derek Johnson,20270104 JOHNSON DEREK AGREED SCHEDULING ORDER
+10,Everyday,Two-word first name,2026-05-20,Mary Ann Smith,DC-26-01010,"District Court, Example County, Texas",Rule 11 Agreement,yes,HIGH,Mary Ann Smith,20260520 SMITH MARY ANN RULE 11 AGREEMENT
+11,Everyday,Extra spaces in description,2026-08-19,Maria Rivera,DC-26-01011,"District Court, Example County, Texas",Notice   of  Nonsuit,yes,HIGH,Maria Rivera,20260819 RIVERA MARIA NOTICE OF NONSUIT
+12,Accents,Accents in caption and client list,2026-04-15,José Muñoz,DC-26-01012,"District Court, Example County, Texas",Original Petition,yes,HIGH,José Muñoz,20260415 MUNOZ JOSE ORIGINAL PETITION
+13,Accents,Court left the accents out,2026-04-16,JOSE MUNOZ,DC-26-01013,"District Court, Example County, Texas",Notice of Hearing,yes,HIGH,José Muñoz,20260416 MUNOZ JOSE NOTICE OF HEARING
+14,Accents,Accent in first name only,2026-07-02,Zoë Walker,DC-26-01014,"District Court, Example County, Texas",Motion to Compel,yes,HIGH,Zoë Walker,20260702 WALKER ZOE MOTION TO COMPEL
+15,Accents,Court left the accent out,2026-07-03,ZOE WALKER,DC-26-01015,"District Court, Example County, Texas",Order on Motion to Compel,yes,HIGH,Zoë Walker,20260703 WALKER ZOE ORDER ON MOTION TO COMPEL
+16,Accents,Accents plus a hyphenated last name,2026-11-09,Ana García-López,DC-26-01016,"District Court, Example County, Texas",Original Petition,yes,HIGH,Ana García-López,20261109 GARCIA LOPEZ ANA ORIGINAL PETITION
+17,Accents,Accent in the description,2026-11-10,Maria Rivera,DC-26-01017,"District Court, Example County, Texas",Affidavit of Dr. Peña,yes,HIGH,Maria Rivera,20261110 RIVERA MARIA AFFIDAVIT OF DR PENA
+18,Other name shapes,Three-word last name,2026-05-04,Juan De La Cruz,DC-26-01018,"District Court, Example County, Texas",Original Petition,yes,HIGH,Juan De La Cruz,20260504 DE LA CRUZ JUAN ORIGINAL PETITION
+19,Other name shapes,Three-word last name in all caps,2026-05-06,JUAN DE LA CRUZ,DC-26-01019,"District Court, Example County, Texas",Notice of Hearing,yes,HIGH,Juan De La Cruz,20260506 DE LA CRUZ JUAN NOTICE OF HEARING
+20,Other name shapes,Two-word last name,2026-08-03,Andrea Van Horn,DC-26-01020,"District Court, Example County, Texas",Jury Demand,yes,HIGH,Andrea Van Horn,20260803 VAN HORN ANDREA JURY DEMAND
+21,Other name shapes,Apostrophe in last name,2026-03-17,Shauna O'Brien,DC-26-01021,"District Court, Example County, Texas",Original Petition,yes,HIGH,Shauna O'Brien,20260317 OBRIEN SHAUNA ORIGINAL PETITION
+22,Other name shapes,Curly apostrophe in the caption,2026-03-18,Shauna O’Brien,DC-26-01022,"District Court, Example County, Texas",Notice of Hearing,yes,HIGH,Shauna O'Brien,20260318 OBRIEN SHAUNA NOTICE OF HEARING
+23,Other name shapes,Middle initial not in the client list,2026-10-21,Maria L. Rivera,DC-26-01023,"District Court, Example County, Texas",Notice of Hearing,yes,MEDIUM,Maria Rivera,20261021 RIVERA MARIA NOTICE OF HEARING
+24,Other name shapes,Jr. in caption; could be a relative,2026-10-22,Robert Hall Jr.,DC-26-01024,"District Court, Example County, Texas",Motion for Continuance,yes,MEDIUM,Robert Hall,20261022 HALL ROBERT MOTION FOR CONTINUANCE
+25,Needs a person,"Two plaintiffs, client listed first",2026-10-14,Derek Johnson; Tanya Johnson,DC-26-01025,"District Court, Example County, Texas",Motion for Continuance,yes,LOW,Derek Johnson,20261014 JOHNSON DEREK MOTION FOR CONTINUANCE
+26,Needs a person,"Two plaintiffs, client listed second",2026-10-15,Pat Stranger; Maria Rivera,DC-26-01026,"District Court, Example County, Texas",Notice of Hearing,yes,LOW,Maria Rivera,20261015 RIVERA MARIA NOTICE OF HEARING
+27,Needs a person,"Two plaintiffs, both are clients",2026-10-16,Carlos Perez; Luis Perez,DC-26-01027,"District Court, Example County, Texas",Original Petition,yes,LOW,,
+28,Needs a person,"Last name only, two clients share it",2026-10-19,Perez,DC-26-01028,"District Court, Example County, Texas",Notice of Hearing,yes,LOW,,
+29,Needs a person,Not a client,2026-10-20,Pat Stranger,DC-26-01029,"District Court, Example County, Texas",Original Petition,yes,LOW,,
+30,Needs a person,Different person with a client's last name,2026-10-23,Sofia Rivera,DC-26-01030,"District Court, Example County, Texas",Original Petition,yes,LOW,,
+31,Needs a person,Misspelled last name,2026-10-26,Maria Rivrea,DC-26-01031,"District Court, Example County, Texas",Notice of Hearing,yes,LOW,,
+32,Needs a person,Nothing readable,2026-10-27,,,,,no,LOW,,
+33,Needs a person,"Unclear caption, name still readable",2026-10-28,Maria Rivera,DC-26-01033,"District Court, Example County, Texas",Notice of Hearing,no,LOW,Maria Rivera,20261028 RIVERA MARIA NOTICE OF HEARING
+34,Needs a person,First initial only,2026-10-09,M. Rivera,DC-26-01034,"District Court, Example County, Texas",POP,yes,MEDIUM,Maria Rivera,20261009 RIVERA MARIA POP
+35,Missing details,No court,2026-06-01,Maria Rivera,DC-26-01035,,Order,yes,MEDIUM,Maria Rivera,20260601 RIVERA MARIA ORDER
+36,Missing details,No cause number,2026-06-02,Linh Nguyen,,"District Court, Example County, Texas",Original Petition,yes,MEDIUM,Linh Nguyen,20260602 NGUYEN LINH ORIGINAL PETITION
+37,Missing details,No description,2026-06-03,Robert Hall,DC-26-01037,"District Court, Example County, Texas",,yes,MEDIUM,Robert Hall,
+38,Missing details,No received date,,Linh Nguyen,DC-26-01038,"District Court, Example County, Texas",Notice of Hearing,yes,MEDIUM,Linh Nguyen,
+39,Same name twice,First of two motions on one day,2026-10-07,Derek Johnson,DC-26-01039,"District Court, Example County, Texas",Motion,yes,HIGH,Derek Johnson,20261007 JOHNSON DEREK MOTION
+40,Same name twice,Second motion the same day,2026-10-07,Derek Johnson,DC-26-01040,"District Court, Example County, Texas",Motion,yes,HIGH,Derek Johnson,20261007 JOHNSON DEREK MOTION

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" width="640" height="270" role="img" aria-labelledby="t" font-family="system-ui, sans-serif" font-size="14">
+<title id="t">Right and wrong results for each confidence rating</title>
+<rect width="640" height="270" fill="#ffffff"/>
+<text x="20" y="32" font-size="17" font-weight="600" fill="#191919">Is the renamer right when it says it is sure?</text>
+<rect x="20" y="50" width="12" height="12" fill="#257de0"/><text x="38" y="61" fill="#666666">Right</text>
+<rect x="92" y="50" width="12" height="12" fill="#f47230"/><text x="110" y="61" fill="#666666">Wrong</text>
+<text x="78" y="109" text-anchor="end" font-weight="600" fill="#191919">HIGH</text>
+<rect x="90" y="92" width="236" height="24" fill="#257de0"/>
+<rect x="328" y="92" width="68" height="24" fill="#f47230"/>
+<text x="406" y="109" fill="#191919">14 right, 4 wrong</text>
+<text x="78" y="159" text-anchor="end" font-weight="600" fill="#191919">MEDIUM</text>
+<rect x="90" y="142" width="83" height="24" fill="#257de0"/>
+<rect x="175" y="142" width="34" height="24" fill="#f47230"/>
+<text x="219" y="159" fill="#191919">5 right, 2 wrong</text>
+<text x="78" y="209" text-anchor="end" font-weight="600" fill="#191919">LOW</text>
+<rect x="90" y="192" width="117" height="24" fill="#257de0"/>
+<rect x="209" y="192" width="119" height="24" fill="#f47230"/>
+<text x="338" y="209" fill="#191919">7 right, 7 wrong</text>
+<text x="20" y="252" font-size="13" fill="#666666">40 made-up filings, chosen to be difficult. 1 crashed and got no rating.</text>
+</svg>
