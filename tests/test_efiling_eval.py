@@ -1,6 +1,7 @@
 """Check the renamer eval itself: a usable answer key, fair scoring and up-to-date results."""
 import re
 
+import pytest
 import run_eval
 from run_eval import HERE, chart, read_csv, report, run, score, shared_names
 
@@ -11,8 +12,9 @@ CASE = {"id": "1", "group": "g", "tests": "t", "received": "2026-10-07", "plaint
         "expected_filename": "20261007 RIVERA MARIA ORDER"}
 
 
-def test_answer_key_is_complete_and_follows_the_naming_rule():
-    cases = read_csv("cases.csv")
+@pytest.mark.parametrize("name", ["cases.csv", "fresh_cases.csv"])
+def test_answer_key_is_complete_and_follows_the_naming_rule(name):
+    cases = read_csv(name)
     names = {f"{c['first_name']} {c['last_name']}" for c in read_csv("clients.csv")}
     assert len({c["id"] for c in cases}) == len(cases)
     for c in cases:
@@ -67,7 +69,7 @@ def test_shared_filenames_are_reported():
 
 
 def test_saved_results_are_up_to_date():
-    scores = run()
+    scores, fresh = run(), run("fresh_cases.csv")
     hint = "run: python evals/efiling/run_eval.py"
-    assert (HERE / "results.md").read_text(encoding="utf-8") == report(scores), hint
+    assert (HERE / "results.md").read_text(encoding="utf-8") == report(scores, fresh), hint
     assert (HERE / "results.svg").read_text(encoding="utf-8") == chart(scores), hint

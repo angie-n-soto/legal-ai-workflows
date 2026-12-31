@@ -25,6 +25,9 @@ For each document, read the caption on the first page and report:
 ```
 
 - ALL CAPS, single spaces, no punctuation or special characters.
+- Write accented letters as plain ones: `Muñoz` is `MUNOZ`. A hyphen becomes a space.
+- Two files never share a name. If a document is amended or updated, say so in the description.
+- If the same filing was received twice, flag the second copy so the user keeps only one.
 - The date has no dashes and keeps leading zeros on the month and day: October 8, 2026 is
   `20261008`, not `2026108`.
 - Use the **received date** the user gives you, not the date printed on the document.
@@ -32,9 +35,10 @@ For each document, read the caption on the first page and report:
 ## Confidence
 
 - `LOW`: more than one plaintiff, an unclear caption, or you are not sure who our client is.
-  Say why. Never guess silently.
+  If the plaintiff is not in the client list, name no client. Say why. Never guess silently.
 - `MEDIUM`: our client is identified, but something is incomplete, such as a missing court or
-  a name that only partly matches.
+  a name that only partly matches. Use this too when the caption and the client list differ by a
+  `Jr.` or `Sr.`, or when two clients differ only by one.
 - `HIGH`: one plaintiff, clearly our client, and every field read cleanly.
 
 ## Output

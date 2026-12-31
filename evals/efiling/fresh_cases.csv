@@ -1,0 +1,19 @@
+﻿id,group,tests,received,plaintiffs,cause_number,court,description,legible,expected_confidence,expected_client,expected_filename
+101,Names,Vietnamese letters left out by the court,2026-03-02,DUC TRAN,DC-26-02101,"District Court, Example County, Texas",Original Petition,yes,HIGH,Đức Tran,20260302 TRAN DUC ORIGINAL PETITION
+102,Names,Vietnamese letters in the caption,2026-03-03,Đức Tran,DC-26-02102,"District Court, Example County, Texas",Notice of Hearing,yes,HIGH,Đức Tran,20260303 TRAN DUC NOTICE OF HEARING
+103,Names,Three-word last name plus an accent,2026-03-04,LUCIA VAN DER BERG,DC-26-02103,"District Court, Example County, Texas",Jury Demand,yes,HIGH,Lucía Van Der Berg,20260304 VAN DER BERG LUCIA JURY DEMAND
+104,Names,Apostrophe left out by the court,2026-03-05,SHAUNA OBRIEN,DC-26-02104,"District Court, Example County, Texas",Order,yes,HIGH,Shauna O'Brien,20260305 OBRIEN SHAUNA ORDER
+105,Names,Jr. in the caption and in the client list,2026-03-06,Thomas Reed Jr.,DC-26-02105,"District Court, Example County, Texas",Original Petition,yes,HIGH,Thomas Reed Jr.,20260306 REED JR THOMAS ORIGINAL PETITION
+106,Names,Sr. in the caption only,2026-03-09,"Robert Hall, Sr.",DC-26-02106,"District Court, Example County, Texas",Notice of Hearing,yes,MEDIUM,Robert Hall,20260309 HALL ROBERT NOTICE OF HEARING
+107,Names,Accents and Jr. together,2026-03-10,JOSÉ MUÑOZ JR.,DC-26-02107,"District Court, Example County, Texas",Order,yes,MEDIUM,José Muñoz,20260310 MUNOZ JOSE ORDER
+108,Names,"First initial, three-word last name",2026-03-11,J. De La Cruz,DC-26-02108,"District Court, Example County, Texas",Order,yes,MEDIUM,Juan De La Cruz,20260311 DE LA CRUZ JUAN ORDER
+109,Names,Half of a two-word first name,2026-03-12,Mary Smith,DC-26-02109,"District Court, Example County, Texas",Notice of Hearing,yes,MEDIUM,Mary Ann Smith,20260312 SMITH MARY ANN NOTICE OF HEARING
+110,Names,Only part of a client's last name,2026-03-13,Juan Cruz,DC-26-02110,"District Court, Example County, Texas",Original Petition,yes,LOW,,
+111,Names,Only the end of a client's last name,2026-03-16,Andrea Horn,DC-26-02111,"District Court, Example County, Texas",Original Petition,yes,LOW,,
+112,Names,"Different first name, same first letter",2026-03-17,Miguel Rivera,DC-26-02112,"District Court, Example County, Texas",Original Petition,yes,LOW,,
+113,Names,Initial that fits no client with that last name,2026-03-18,P. Perez,DC-26-02113,"District Court, Example County, Texas",Order,yes,LOW,,
+114,Names,"Two plaintiffs, accented client listed second",2026-03-19,Pat Stranger; JOSE MUNOZ,DC-26-02114,"District Court, Example County, Texas",Order,yes,LOW,José Muñoz,20260319 MUNOZ JOSE ORDER
+115,Duplicates and versions,Filing received,2026-04-01,Linh Nguyen,DC-26-02115,"District Court, Example County, Texas",Plaintiff's Motion to Compel,yes,HIGH,Linh Nguyen,20260401 NGUYEN LINH PLAINTIFFS MOTION TO COMPEL
+116,Duplicates and versions,"Received again, typed in all caps",2026-04-01,LINH NGUYEN,DC-26-02115,"District Court, Example County, Texas",PLAINTIFFS MOTION TO COMPEL,yes,MEDIUM,Linh Nguyen,
+117,Duplicates and versions,First of two orders in different cases,2026-04-02,Derek Johnson,DC-26-02117,"District Court, Example County, Texas",Order,yes,HIGH,Derek Johnson,20260402 JOHNSON DEREK ORDER
+118,Duplicates and versions,"Second order, different case, same name",2026-04-02,Derek Johnson,DC-26-02118,"District Court, Example County, Texas",Order,yes,MEDIUM,Derek Johnson,

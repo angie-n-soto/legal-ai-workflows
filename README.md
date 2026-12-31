@@ -74,7 +74,7 @@ legal-ai-workflows/
 ├── examples/                      outputs generated from the sample data
 ├── Dockerfile, render.yaml        deployment for the live demo
 ├── evals/efiling/                 answer key and scores for the e-filing renamer
-└── tests/                         pytest suite (52 tests)
+└── tests/                         pytest suite (74 tests)
 ```
 
 ## Quick start
@@ -178,8 +178,8 @@ received October 7, 2026 becomes `20261007 RIVERA MARIA PLAINTIFFS ORIGINAL PETI
 
 | Confidence | When |
 |---|---|
-| `LOW` | Multiple plaintiffs, an unreadable caption, or no plaintiff matches a firm client |
-| `MEDIUM` | The client matches by last name only, or the cause number, court or description is missing |
+| `LOW` | Multiple plaintiffs, an unreadable caption, or no plaintiff in the client list. No client is guessed |
+| `MEDIUM` | The name only partly matches (`M. Rivera`, `Robert Hall Jr.`), a field or the received date is missing, or the filename is already taken |
 | `HIGH` | One plaintiff who clearly matches a client, with every field present |
 
 Rows needing review sort to the top, each with the reason. Dates keep their leading zeros
@@ -191,25 +191,30 @@ against the firm's client list.*
 
 ### Eval: is `HIGH` really right?
 
-People trust the confidence rating, so I measured it. [`evals/efiling/cases.csv`](evals/efiling/cases.csv)
-holds 42 made-up filings, each with the correct answer based on the naming convention I used.
+People trust the confidence rating, and busy people may not check it. So I tested it on made-up filings
+with known answers, found where it was wrong, and fixed the rules.
 
-![Right and wrong results for each confidence rating](evals/efiling/results.svg)
+| | Before | After |
+|---|---|---|
+| `HIGH` was right | 14 of 20 | 24 of 24 |
+| All 42 test filings | 26 right | 42 right |
+| 18 fresh filings, written before the fix and not used to make it | 6 right | 18 right |
 
-`HIGH` was right 14 of 20 times. A busy person skips checking those, so each miss matters:
+- **What was wrong:** accented letters were dropped (`José Muñoz` became `MU OZ JOS`), last names like
+  `De La Cruz` were not recognized, a filing received twice looked like two good files, and a different
+  person could be filed under a client with the same last name.
+- **What counts as wrong:** `HIGH` on a filing that needs a person, even if the filename looks fine.
+- **Limits:** the filings are difficult on purpose and come from the same people who wrote the fix. The
+  score is not how often the tool is right in daily use, and it covers the Python rules, not how well an
+  AI model reads the captions.
 
-- Four were accented letters: `José Muñoz` became `MU OZ JOS`.
-- One was the same filing received twice. It should be flagged so only one copy is kept.
-- One was a caption for `Thomas Reed` when the firm has both a Thomas Reed and a Thomas Reed Jr.
-
-The cases were chosen to be difficult, so this is not how often the tool is right in daily use.
-[Full results](evals/efiling/results.md), including every wrong answer.
+I set the naming rules and reviewed the hard calls in the
+[answer key](evals/efiling/cases.csv) from my work at the firm. I used AI-assisted development to write the
+code and run the eval. [Full results](evals/efiling/results.md)
 
 ```bash
 python evals/efiling/run_eval.py
 ```
-
-This scores the Python naming rules. It does not yet score how well an AI model reads the captions.
 
 ## 3. Provider Reductions
 
@@ -274,7 +279,7 @@ data are replaced with fictional stand-ins. The key differences:
 | **Who runs the workflow** | A ChatGPT agent following the skill instructions | The same instructions, plus Python versions of the rules that run and can be tested without ChatGPT |
 | **Reading documents** | ChatGPT read the PDFs, captions and notes | The Python versions start from information already pulled out of the documents |
 | **Letter templates** | The firm's approved templates | Generic templates I wrote from scratch |
-| **Trying it out** | Used internally by the litigation team | A public demo page, 52 automated tests and a Render deployment |
+| **Trying it out** | Used internally by the litigation team | A public demo page, 74 automated tests and a Render deployment |
 
 ## Tech
 
@@ -288,7 +293,7 @@ data are replaced with fictional stand-ins. The key differences:
 | MCP Python SDK | Builds the MCP server that lets AI agents call the tools |
 | FastAPI | Runs the demo web page and its API |
 | Docker + Render | Packages the app and hosts the live demo |
-| pytest | Runs the 52 automated tests |
+| pytest | Runs the 74 automated tests |
 
 **No AI model or API is called by the code.** The Python versions apply the workflow rules directly,
 so they're free to run and give the same answer every time. The AI side is the skill instructions
