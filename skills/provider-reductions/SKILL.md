@@ -40,6 +40,9 @@ description: Draft reduction request letters from case ledger data in a legal ca
 - Draft only for the providers the user names, and respect every hold or exclusion.
 - If the user gives a reduction percentage, calculate the payoff from the pre-reduction bill.
   For example, an 85% reduction leaves 15% due.
+- A percentage must be more than 0 and no more than 100. If the user writes 0.85, ask whether they mean
+  85%. Never convert it yourself.
+- If the ledger has no charge or balance for the entity, ask for it. Never treat it as $0.00.
 - If no percentage is given, use a reduction already entered in the CMS only when it clearly
   represents the user's request. Otherwise ask for the target reduction.
 - Round currency to cents.

@@ -22,6 +22,11 @@ referral, recommendation, open treatment plan or provider status suggests ongoin
 the client as finished.** Name each provider the client may still be seeing and quote the detail that
 creates the doubt, so the user can verify it and update the CMS.
 
+- A visit in the last 45 days, an appointment still ahead or an open provider status counts as doubt
+  even when a note says "discharged".
+- An older follow-up, treatment plan or referral stops counting only when a later note from that provider
+  closes it. "Discharged" or "completed treatment" closes a plan; one completed visit does not.
+
 ## 2. Ledger reconciliation
 
 Review the ledger's medical-expense entries: total charges and current balances for every provider.
@@ -32,6 +37,7 @@ Reconcile provider names, treatment dates and amounts against the bills and reco
 - ledger entries with no supporting bill
 - amounts that look incomplete or not final
 - conflicting dates, inconsistent provider names and unexplained balance changes
+- ledger entries or bills with no amount: report them as missing, never as $0.00
 
 ## 3. Document store
 

@@ -191,6 +191,7 @@ def plan_reduction_letter(claim: str, contact_id: int, reduction_percent: float 
 
     Medical providers take reduction_percent (or use_ledger_current_due when a reduction is already
     entered). Funding companies take interest_reduction_percent, which applies to interest only.
+    Write percentages as 85, not 0.85. If the result has needs_input, ask the user; don't guess.
     """
     from .reductions.letters import NeedsInputError, plan_letter
 

@@ -12,12 +12,12 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from docx import Document
 
-from ..common import fmt_money, money, to_date
+from ..common import fmt_money, money, money_or_none, to_date
 from .templates import build_template
 
 PROVIDER, LOAN = "provider", "loan"
@@ -58,6 +58,29 @@ def _pct(value) -> str:
     return f"{text}%"
 
 
+def _requested_percent(value, name: str) -> Decimal:
+    """Check a percentage before it reaches a letter. An AI model may fill this in, so don't trust it."""
+    try:
+        pct = Decimal(str(value))
+    except InvalidOperation:
+        pct = Decimal("NaN")
+    if not pct.is_finite() or not 0 < pct <= 100:
+        raise NeedsInputError(f"The reduction for {name} must be more than 0 and no more than 100 percent, "
+                              f"not '{value}'; ask the user for the percentage")
+    if pct < 1:
+        raise NeedsInputError(f"The reduction for {name} is '{value}'. Did the user mean {_pct(pct * 100)}? "
+                              "Ask them; percentages are written as 85, not 0.85")
+    return pct
+
+
+def _amount(entry: dict, field_name: str, label: str) -> Decimal:
+    amount = money_or_none(entry.get(field_name))
+    if amount is None:
+        raise NeedsInputError(f"Ledger entry {entry['ledger_id']} for {entry.get('payee')} has no {label}; "
+                              "ask the user for it")
+    return amount
+
+
 def _ledger_entry(ledger: list[dict], contact_id: int, ledger_id: int | None = None) -> dict:
     entries = [e for e in ledger if e.get("contact_id") == contact_id
                and (ledger_id is None or e.get("ledger_id") == ledger_id)]
@@ -75,7 +98,7 @@ def plan_letter(claim: dict, contact: dict, ledger: list[dict], request: dict,
     entry = _ledger_entry(ledger, contact["contact_id"], request.get("ledger_id"))
     kind = letter_kind(contact)
     flags: list[str] = []
-    billed = money(entry["charge"])
+    billed = _amount(entry, "charge", "charge amount")
 
     address = contact.get("address") or ""
     other = contact.get("billing_address")
@@ -99,10 +122,13 @@ def plan_letter(claim: dict, contact: dict, ledger: list[dict], request: dict,
 
     if kind == PROVIDER:
         if request.get("reduction_percent") is not None:
-            pct = Decimal(str(request["reduction_percent"]))
+            pct = _requested_percent(request["reduction_percent"], contact["name"])
             payoff = money(billed * (Decimal("100") - pct) / Decimal("100"))
         elif request.get("use_ledger_current_due") and entry.get("reduction_entered"):
-            payoff = money(entry["current_due"])
+            payoff = _amount(entry, "current_due", "current balance")
+            if payoff >= billed:
+                raise NeedsInputError(f"The reduction entered for {contact['name']} does not reduce the bill "
+                                      f"({fmt_money(billed)} billed, {fmt_money(payoff)} due); ask the user for one")
             pct = money((billed - payoff) / billed * Decimal("100"))
         else:
             raise NeedsInputError(f"No target reduction for {contact['name']}; ask the user for one")
@@ -110,8 +136,8 @@ def plan_letter(claim: dict, contact: dict, ledger: list[dict], request: dict,
     else:
         if request.get("interest_reduction_percent") is None:
             raise NeedsInputError(f"No interest reduction percentage for {contact['name']}")
-        pct = Decimal(str(request["interest_reduction_percent"]))
-        payoff = money(entry["current_due"])
+        pct = _requested_percent(request["interest_reduction_percent"], contact["name"])
+        payoff = _amount(entry, "current_due", "current balance")
         good_through = to_date(entry.get("payoff_good_through"))
         values.update(PAYOFF=fmt_money(payoff), REDUCTION_PERCENT=_pct(pct),
                       PAYOFF_AS_OF=f", good through {good_through:%m/%d/%Y}" if good_through else "",

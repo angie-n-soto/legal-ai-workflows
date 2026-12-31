@@ -5,7 +5,7 @@ Each one comes in two forms: the **agent skill** (the prompt instructions an LLM
 and a **working Python version** of the same rules that runs on synthetic case data. A small
 **MCP server** and a **demo web page** let you try them live.
 
-**Live demo:** _add your Render URL here after deploying_ ([how to deploy](#deploy-the-live-demo-on-render))
+**Live demo:** https://legal-ai-workflows.onrender.com, which can take up to a minute to wake up ([how to deploy](#deploy-the-live-demo-on-render))
 
 | Workflow | What it does | Output |
 |---|---|---|
@@ -74,7 +74,7 @@ legal-ai-workflows/
 ├── examples/                      outputs generated from the sample data
 ├── Dockerfile, render.yaml        deployment for the live demo
 ├── evals/efiling/                 answer key and scores for the e-filing renamer
-└── tests/                         pytest suite (74 tests)
+└── tests/                         pytest suite (135 tests)
 ```
 
 ## Quick start
@@ -227,11 +227,13 @@ python evals/efiling/run_eval.py
 - **Medical providers:** applies the requested percentage to the pre-reduction bill (an 85%
   reduction leaves 15% due), rounded to cents. It uses a reduction already entered in the ledger
   only when the entry is marked as one; otherwise it asks for a target.
+- **Percentages are checked:** they must be more than 0 and no more than 100. For 0.85, it asks whether
+  85% was meant instead of taking less than 1% off the bill.
 - **Litigation-funding companies:** requests a reduction of **interest only**, asks for a breakdown of
   principal and interest, and never invents that split. If the payoff letter has expired, it flags it
   and asks for an updated payoff.
-- **Safeguards:** it skips providers on hold, stops if a provider has more than one ledger entry,
-  and flags conflicting addresses instead of picking one.
+- **Safeguards:** it skips providers on hold, stops if a provider has more than one ledger entry
+  or the charge is missing, and flags conflicting addresses instead of picking one.
 - **Templates, not retyping:** it fills `{{PLACEHOLDERS}}` in a Word template run by run, so the
   letter's formatting is untouched, then converts it to PDF. It checks that the PDF is one page and
   contains the right payoff, client and entity.
@@ -256,7 +258,10 @@ templates here were written from scratch as generic stand-ins.*
 
 - **Treatment status comes first, and doubt means "still treating."** A follow-up, a referral, a
   recent visit or an open status keeps a provider marked as treating, along with the note that
-  raised the doubt.
+  raised the doubt, even when another note says "discharged". An older follow-up or referral stops
+  counting once a later note from that provider closes it.
+- **A missing charge is never $0.00:** it shows as `MISSING`, or as the bill's amount marked
+  `NOT FINAL`, and it is flagged.
 - **Ledger reconciliation:** it finds duplicate entries, providers with bills but no ledger entry,
   ledger entries with no bill, mismatched amounts, and the same provider spelled differently.
 - **Document store:** it treats `billing` and `records` as primary, `intake` as backup and `archive`
@@ -279,7 +284,7 @@ data are replaced with fictional stand-ins. The key differences:
 | **Who runs the workflow** | A ChatGPT agent following the skill instructions | The same instructions, plus Python versions of the rules that run and can be tested without ChatGPT |
 | **Reading documents** | ChatGPT read the PDFs, captions and notes | The Python versions start from information already pulled out of the documents |
 | **Letter templates** | The firm's approved templates | Generic templates I wrote from scratch |
-| **Trying it out** | Used internally by the litigation team | A public demo page, 74 automated tests and a Render deployment |
+| **Trying it out** | Used internally by the litigation team | A public demo page, 135 automated tests and a Render deployment |
 
 ## Tech
 
@@ -293,7 +298,7 @@ data are replaced with fictional stand-ins. The key differences:
 | MCP Python SDK | Builds the MCP server that lets AI agents call the tools |
 | FastAPI | Runs the demo web page and its API |
 | Docker + Render | Packages the app and hosts the live demo |
-| pytest | Runs the 74 automated tests |
+| pytest | Runs the 135 automated tests |
 
 **No AI model or API is called by the code.** The Python versions apply the workflow rules directly,
 so they're free to run and give the same answer every time. The AI side is the skill instructions
