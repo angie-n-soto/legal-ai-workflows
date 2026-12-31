@@ -185,11 +185,34 @@ def treatment_status(provider: str, notes: list[dict], cms_status: str | None,
 
 def _unique_documents(documents: list[dict]) -> list[dict]:
     """Drop copies of the same file across folders, preferring the cleaned folders."""
-    rank = {PRIMARY_BILLING: 0, PRIMARY_RECORDS: 0, INTAKE: 1, ARCHIVE: 2}
+    rank = {PRIMARY_BILLING: 0, PRIMARY_RECORDS: 0, INTAKE: 1}
     best: dict[str, dict] = {}
-    for doc in sorted(documents, key=lambda d: rank.get(d.get("folder"), 3)):
+    for doc in sorted(documents, key=lambda d: 3 if _in_archive(d) else rank.get(d.get("folder"), 2)):
         best.setdefault(doc.get("fingerprint") or doc["doc_id"], doc)
     return list(best.values())
+
+
+def _in_archive(doc: dict) -> bool:
+    return str(doc.get("folder") or "").strip().casefold() == ARCHIVE
+
+
+def _archive_flags(provider: str, archived: list[dict], counted: list[dict]) -> list[RedFlag]:
+    """Point out archive documents with no counterpart in the other folders, in case one was misfiled."""
+    def content(doc: dict) -> tuple:
+        return (doc.get("kind"), money_or_none(doc.get("amount")), doc.get("service_from"), doc.get("service_to"))
+
+    flags, known = [], {content(d) for d in counted}
+    for doc in archived:
+        if doc.get("kind") not in ("bill", "record") or content(doc) in known:
+            continue
+        what = "Record"
+        if doc["kind"] == "bill":
+            amount = money_or_none(doc.get("amount"))
+            what = f"Bill ({'no amount' if amount is None else fmt_money(amount)})"
+        flags.append(RedFlag(provider, f"{what} found only in the archive folder, so it is not counted; confirm "
+                             f"whether it belongs in {PRIMARY_BILLING if doc['kind'] == 'bill' else PRIMARY_RECORDS}",
+                             "archive folder"))
+    return flags
 
 
 def _known_sum(amounts: list[Decimal | None]) -> Decimal | None:
@@ -222,8 +245,12 @@ def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: lis
     lines: list[ProviderLine] = []
     for key, name in providers.items():
         entries = [e for e in medical if provider_key(e.get("payee")) == key]
-        bills = [d for d in docs if d.get("kind") == "bill" and provider_key(d.get("provider")) == key]
-        records = [d for d in docs if d.get("kind") == "record" and provider_key(d.get("provider")) == key]
+        mine = [d for d in docs if provider_key(d.get("provider")) == key]
+        archived = [d for d in mine if _in_archive(d)]
+        counted = [d for d in mine if not _in_archive(d)]
+        bills = [d for d in counted if d.get("kind") == "bill"]
+        records = [d for d in counted if d.get("kind") == "record"]
+        flags += _archive_flags(name, archived, counted)
         line = ProviderLine(provider=name)
 
         # Inconsistent names for one provider across sources.
@@ -255,8 +282,9 @@ def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: lis
         line.period_start = min(starts) if starts else None
         line.period_end = max(ends) if ends else None
 
-        # The latest visit can be on a bill before its record arrives, so check both.
-        visits = [to_date(d["service_to"]) for d in records + bills if d.get("service_to")]
+        # The latest visit can be on a bill before its record arrives, or on a misfiled archive document.
+        # Those are never counted as charges, but they are a reason to doubt that treatment is over.
+        visits = [to_date(d["service_to"]) for d in mine if d.get("service_to")]
         line.possibly_treating, line.status_reason = treatment_status(
             name, notes, status_by_key.get(key), max(visits, default=None), as_of)
         if line.possibly_treating:
@@ -300,7 +328,7 @@ def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: lis
         line.not_final = (line.possibly_treating or amounts_missing
                           or any(b.get("final") is False for b in bills))
         if line.total is None:
-            flags.append(RedFlag(name, "No charge amount found anywhere", "ledger and billing folder"))
+            flags.append(RedFlag(name, "No charge amount in the ledger or the bills", "ledger and billing folder"))
         lines.append(line)
 
     return AuditReport(case_name=claim.get("case_name", ""), as_of=as_of, lines=lines, flags=flags)

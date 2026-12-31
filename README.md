@@ -74,7 +74,7 @@ legal-ai-workflows/
 ├── examples/                      outputs generated from the sample data
 ├── Dockerfile, render.yaml        deployment for the live demo
 ├── evals/efiling/                 answer key and scores for the e-filing renamer
-└── tests/                         pytest suite (135 tests)
+└── tests/                         pytest suite
 ```
 
 ## Quick start
@@ -265,7 +265,8 @@ templates here were written from scratch as generic stand-ins.*
 - **Ledger reconciliation:** it finds duplicate entries, providers with bills but no ledger entry,
   ledger entries with no bill, mismatched amounts, and the same provider spelled differently.
 - **Document store:** it treats `billing` and `records` as primary, `intake` as backup and `archive`
-  as reference only. A copy of a file in two folders is counted once.
+  as reference only. A copy of a file in two folders is counted once. A bill found only in `archive` is
+  flagged, not counted.
 - **Output:** the provider table, then short red flags tied to their source, then a draft records
   custodian list that flags missing addresses instead of inventing them.
 
@@ -284,7 +285,7 @@ data are replaced with fictional stand-ins. The key differences:
 | **Who runs the workflow** | A ChatGPT agent following the skill instructions | The same instructions, plus Python versions of the rules that run and can be tested without ChatGPT |
 | **Reading documents** | ChatGPT read the PDFs, captions and notes | The Python versions start from information already pulled out of the documents |
 | **Letter templates** | The firm's approved templates | Generic templates I wrote from scratch |
-| **Trying it out** | Used internally by the litigation team | A public demo page, 135 automated tests and a Render deployment |
+| **Trying it out** | Used internally by the litigation team | A public demo page, automated tests and a Render deployment |
 
 ## Tech
 
@@ -298,7 +299,7 @@ data are replaced with fictional stand-ins. The key differences:
 | MCP Python SDK | Builds the MCP server that lets AI agents call the tools |
 | FastAPI | Runs the demo web page and its API |
 | Docker + Render | Packages the app and hosts the live demo |
-| pytest | Runs the 135 automated tests |
+| pytest | Runs the automated tests |
 
 **No AI model or API is called by the code.** The Python versions apply the workflow rules directly,
 so they're free to run and give the same answer every time. The AI side is the skill instructions
