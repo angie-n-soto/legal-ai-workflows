@@ -41,6 +41,12 @@ def test_reduction_plan_and_needs_input():
     assert "ledger_id" in missing["needs_input"]  # duplicate ledger entries: asks instead of guessing
 
 
+def test_agent_gets_a_question_back_for_a_fraction_percent():
+    plan = json.loads(call("plan_reduction_letter", claim="10001", contact_id=50012, ledger_id=7002,
+                           reduction_percent=0.85)[0])
+    assert "mean 85%" in plan["needs_input"] and "payoff" not in plan
+
+
 def test_treatment_audit_tool():
     text = call("treatment_audit", claim="10001", as_of="2026-10-16")[0]
     assert "$11,800.50 NOT FINAL" in text and "Records Custodian for" in text

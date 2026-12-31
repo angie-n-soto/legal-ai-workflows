@@ -11,7 +11,7 @@ _As of 10/16/2026. Synthetic demo data._
 
 ## Red Flags
 
-- **Northside Chiropractic**: May still be treating; verify and update treatment status. Treatment note 2026-10-01: "Client continuing care 2x/week. Follow-up scheduled 10/22." _(Source: CMS treatment notes)_
+- **Northside Chiropractic**: May still be treating; verify and update treatment status. Appointment 10/22/2026 in treatment note 2026-10-01: "Client continuing care 2x/week. Follow-up scheduled 10/22." _(Source: CMS treatment notes)_
 - **Lakeview Imaging Center**: Possible duplicate ledger entry: #7003 repeats #7002 ($2,100.50 on 2026-03-20) _(Source: CMS ledger)_
 - **Metro Pain & Spine**: Provider name is spelled differently across sources: Metro Pain & Spine; Metro Pain and Spine, PLLC _(Source: CMS contacts, ledger, documents)_
 - **Metro Pain & Spine**: Missing medical records _(Source: records folder)_

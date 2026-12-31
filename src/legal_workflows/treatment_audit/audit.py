@@ -12,19 +12,37 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from ..common import fmt_money, money, provider_key, to_date
+from ..common import fmt_money, money_or_none, provider_key, to_date
 
 MEDICAL_EXPENSE = "medical expense"
 PRIMARY_BILLING, PRIMARY_RECORDS, INTAKE, ARCHIVE = "billing", "records", "intake", "archive"
 
 # Wording in a treatment note that suggests care is not over.
-ONGOING_PATTERNS = [
-    r"\bfollow[- ]?up\b", r"\bscheduled\b", r"\breferr(ed|al)\b", r"\bcontinu(e|es|ing)\b",
-    r"\brecommend", r"\bplan(ned)?\b", r"\bnext visit\b", r"\bongoing\b",
+APPOINTMENT_PATTERNS = [r"\bfollow[- ]?up\b", r"\bscheduled\b", r"\bnext visit\b", r"\bappointment\b", r"\bappt\b"]
+PLAN_PATTERNS = [
+    r"\breferr(ed|al)\b", r"\bcontinu(e|es|ing)\b", r"\brecommend", r"\bplan(ned)?\b", r"\bongoing\b",
+    r"(\bnot|n't)\b[^.;,]{0,25}\b(discharged|mmi|completed?|released)\b",  # "not yet discharged"
 ]
-FINISHED_PATTERNS = [r"\bdischarged\b", r"\bmmi\b", r"\bcompleted\b", r"\breleased\b", r"\bno further\b"]
-FINISHED_STATUSES = {"completed", "discharged", "released", "done"}
+ONGOING_PATTERNS = APPOINTMENT_PATTERNS + PLAN_PATTERNS
+# Only these end a whole course of care. "Session 4 completed" is just one finished visit.
+DISCHARGE_PATTERNS = [
+    r"\bdischarged\b", r"\bmmi\b", r"(?<!records )\breleased\b(?! to)",  # not "records released to attorney"
+    r"\bcompleted (all |the |her |his |their )?(course of )?(treatment|care)\b",
+    r"\b(treatment|care) (is |was |has been )?completed?\b",
+]
+FINISHED_PATTERNS = DISCHARGE_PATTERNS + [r"\bcompleted\b", r"\bno further\b"]
+FINISHED_STATUSES = {"completed", "discharged", "released", "done", "finished"}
 RECENT_VISIT_DAYS = 45
+
+_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+# A date soon after an appointment word: "Follow-up scheduled 10/22", "Next visit: Nov 15, 2026".
+_APPOINTMENT_WORD = re.compile("|".join(APPOINTMENT_PATTERNS), re.I)
+_NEARBY_DATE = re.compile(
+    r"[^.;\d]{0,30}?(?:"
+    r"(?P<iso>\d{4}-\d{2}-\d{2})"
+    r"|(?P<month>\d{1,2})/(?P<day>\d{1,2})(?:/(?P<year>\d{4}|\d{2}))?"
+    r"|\b(?P<name>" + "|".join(_MONTHS) + r")[a-z]*\.? (?P<name_day>\d{1,2})(?:st|nd|rd|th)?(?:,? (?P<name_year>\d{4}))?"
+    r")\b", re.I)
 
 
 @dataclass
@@ -71,39 +89,97 @@ class AuditReport:
         return sum((l.total for l in self.lines if l.total is not None), Decimal("0.00"))
 
     @property
+    def total_amount(self) -> str:
+        if self.lines and all(l.total is None for l in self.lines):
+            return "MISSING"
+        return fmt_money(self.total) + ("" if self.total_is_final else " NOT FINAL")
+
+    @property
     def total_is_final(self) -> bool:
         return all(l.total is not None and not l.not_final for l in self.lines)
 
 
+def _matches(patterns: list[str], text: str | None) -> bool:
+    return any(re.search(p, text or "", re.I) for p in patterns)
+
+
+def _note_day(note: dict) -> date | None:
+    try:
+        return to_date(note.get("date"))
+    except ValueError:  # an unreadable date is treated like a missing one
+        return None
+
+
+def _appointments(note: dict, as_of: date) -> list[date]:
+    """Appointment dates written in a note. Without a year, it is the first such date after the note."""
+    text, written, found = note.get("text") or "", _note_day(note) or as_of, []
+    for word in _APPOINTMENT_WORD.finditer(text):
+        match = _NEARBY_DATE.match(text, word.end())
+        if not match:
+            continue
+        try:
+            if match["iso"]:
+                found.append(date.fromisoformat(match["iso"]))
+                continue
+            month = int(match["month"]) if match["month"] else _MONTHS.index(match["name"].lower()) + 1
+            day, year = int(match["day"] or match["name_day"]), match["year"] or match["name_year"]
+            if year:
+                found.append(date(int(year) + (2000 if len(year) == 2 else 0), month, day))
+            else:  # "Next visit 1/12" written in October means next January
+                when = date(written.year, month, day)
+                found.append(when if when >= written else date(written.year + 1, month, day))
+        except ValueError:  # not a real date, such as 13/45
+            continue
+    return found
+
+
 def treatment_status(provider: str, notes: list[dict], cms_status: str | None,
                      last_service: date | None, as_of: date) -> tuple[bool, str]:
-    """Return (possibly_still_treating, reason). Doubt counts as still treating."""
+    """Return (possibly_still_treating, reason). Doubt counts as still treating.
+
+    Every sign of ongoing care is checked before any wording that sounds finished. An older
+    sign stops counting only when a later note from this provider closes it.
+    """
     key = provider_key(provider)
     mine = sorted((n for n in notes if provider_key(n.get("provider")) == key),
-                  key=lambda n: n.get("date") or "")
-    ongoing_patterns = [re.compile(p, re.I) for p in ONGOING_PATTERNS]
-    finished_patterns = [re.compile(p, re.I) for p in FINISHED_PATTERNS]
+                  key=lambda n: _note_day(n) or date.min)
+    ongoing = [n for n in mine if _matches(ONGOING_PATTERNS, n.get("text"))]
+    finished = [n for n in mine if n not in ongoing and _matches(FINISHED_PATTERNS, n.get("text"))]
+    discharged = [n for n in finished if _matches(DISCHARGE_PATTERNS, n.get("text"))]
 
-    if mine:
-        latest = mine[-1]
-        text = latest.get("text", "")
-        if any(p.search(text) for p in ongoing_patterns):
-            return True, f"Treatment note {latest.get('date')}: \"{text}\""
-        if any(p.search(text) for p in finished_patterns):
-            return False, f"Treatment note {latest.get('date')}: \"{text}\""
+    def closed(note: dict, by: list[dict]) -> bool:
+        day = _note_day(note)
+        return bool(day) and any((_note_day(n) or date.min) > day for n in by)
+
+    for note in reversed(ongoing):
+        for when in _appointments(note, as_of):
+            if when >= as_of:
+                return True, f"Appointment {when:%m/%d/%Y} in treatment note {note.get('date')}: \"{note['text']}\""
+    for note in reversed(ongoing):
+        # "MRI scheduled 3/20" is settled by "MRI completed"; an open treatment plan needs a discharge.
+        one_visit = _appointments(note, as_of) and not _matches(PLAN_PATTERNS, note["text"])
+        if not closed(note, finished if one_visit else discharged):
+            return True, f"Treatment note {note.get('date')}: \"{note['text']}\""
 
     # A referral in another provider's note counts as a sign of care with this provider.
     for note in notes:
-        if provider_key(note.get("provider")) != key and key and key in provider_key(note.get("text")):
-            if re.search(r"\breferr", note.get("text", ""), re.I):
-                return True, f"Referred in {note.get('provider')} note {note.get('date')}: \"{note['text']}\""
+        text = note.get("text") or ""
+        if (key and provider_key(note.get("provider")) != key and key in provider_key(text)
+                and re.search(r"\breferr", text, re.I) and not closed(note, finished)):
+            return True, f"Referred in {note.get('provider')} note {note.get('date')}: \"{text}\""
 
     if last_service and (as_of - last_service) <= timedelta(days=RECENT_VISIT_DAYS):
         return True, f"Last date of service {last_service:%m/%d/%Y} is within {RECENT_VISIT_DAYS} days"
-    if cms_status and cms_status.strip().casefold() in FINISHED_STATUSES:
-        return False, f"CMS treatment status: {cms_status}"
-    if cms_status:
-        return True, f"CMS treatment status: {cms_status}"
+    status = (cms_status or "").strip()
+    status_finished = status.casefold() in FINISHED_STATUSES or (
+        _matches(DISCHARGE_PATTERNS, status) and not _matches(ONGOING_PATTERNS, status))
+    if status and not status_finished:
+        return True, f"CMS treatment status: {status}"
+
+    if mine and mine[-1] in finished:
+        return False, f"Treatment note {mine[-1].get('date')}: \"{mine[-1]['text']}\""
+    if status_finished:
+        return False, f"CMS treatment status: {status}"
     return True, "No treatment note or status confirms treatment is finished"
 
 
@@ -114,6 +190,12 @@ def _unique_documents(documents: list[dict]) -> list[dict]:
     for doc in sorted(documents, key=lambda d: rank.get(d.get("folder"), 3)):
         best.setdefault(doc.get("fingerprint") or doc["doc_id"], doc)
     return list(best.values())
+
+
+def _known_sum(amounts: list[Decimal | None]) -> Decimal | None:
+    """Add up the amounts that are there. None when there are none, so missing never becomes $0.00."""
+    known = [a for a in amounts if a is not None]
+    return sum(known) if known else None
 
 
 def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: list[dict],
@@ -155,10 +237,12 @@ def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: lis
         seen: dict[tuple, dict] = {}
         unique_entries = []
         for e in entries:
-            sig = (e.get("date"), money(e.get("charge") or 0))
+            charge = money_or_none(e.get("charge"))
+            sig = (e.get("date"), charge)
             if sig in seen:
                 flags.append(RedFlag(name, f"Possible duplicate ledger entry: #{e['ledger_id']} repeats "
-                                     f"#{seen[sig]['ledger_id']} ({fmt_money(e.get('charge') or 0)} on {e.get('date')})",
+                                     f"#{seen[sig]['ledger_id']} ({'no charge' if charge is None else fmt_money(charge)} "
+                                     f"on {e.get('date')})",
                                      "CMS ledger"))
                 continue
             seen[sig] = e
@@ -171,25 +255,37 @@ def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: lis
         line.period_start = min(starts) if starts else None
         line.period_end = max(ends) if ends else None
 
+        # The latest visit can be on a bill before its record arrives, so check both.
+        visits = [to_date(d["service_to"]) for d in records + bills if d.get("service_to")]
         line.possibly_treating, line.status_reason = treatment_status(
-            name, notes, status_by_key.get(key), line.period_end, as_of)
+            name, notes, status_by_key.get(key), max(visits, default=None), as_of)
         if line.possibly_treating:
             flags.append(RedFlag(name, "May still be treating; verify and update treatment status. "
                                  + line.status_reason, "CMS treatment notes"))
 
         # Charges: the ledger is the figure used, the bill is the support for it.
-        if unique_entries:
-            line.total = sum((money(e.get("charge") or 0) for e in unique_entries), Decimal("0.00"))
-        bill_total = sum((money(b.get("amount") or 0) for b in bills), Decimal("0.00")) if bills else None
+        # A blank amount is missing, not zero: it is flagged and keeps the total from being final.
+        charges = [money_or_none(e.get("charge")) for e in unique_entries]
+        billed = [money_or_none(b.get("amount")) for b in bills]
+        line.total, bill_total = _known_sum(charges), _known_sum(billed)
+        for entry, charge in zip(unique_entries, charges):
+            if charge is None:
+                flags.append(RedFlag(name, f"Ledger entry #{entry['ledger_id']} has no charge amount", "CMS ledger"))
+        for bill, amount in zip(bills, billed):
+            if amount is None:
+                flags.append(RedFlag(name, f"Bill has no amount ({bill['doc_id']})", f"{bill['folder']} folder"))
+        amounts_missing = None in charges or None in billed
 
         if not unique_entries:
             where = (", ".join(sorted({b["folder"] for b in bills})) + " folder") if bills else "documents"
             flags.append(RedFlag(name, "No ledger entry for this provider"
-                                 + (f"; bill for {fmt_money(bill_total)} found" if bills else ""), where))
+                                 + (f"; bill for {fmt_money(bill_total)} found" if bill_total is not None else ""), where))
             line.total = bill_total
         elif not bills:
             flags.append(RedFlag(name, "Ledger entry has no supporting bill", "billing folder"))
-        elif bill_total is not None and bill_total != line.total:
+        elif line.total is None:
+            line.total = bill_total  # the bill is all there is; the missing charge is flagged above
+        elif not amounts_missing and bill_total != line.total:
             flags.append(RedFlag(name, f"Ledger charge {fmt_money(line.total)} does not match bills "
                                  f"{fmt_money(bill_total)}", "CMS ledger vs billing folder"))
 
@@ -201,7 +297,8 @@ def audit_case(claim: dict, contacts: list[dict], ledger: list[dict], notes: lis
         if not line.period_start:
             flags.append(RedFlag(name, "Treatment dates unknown", "records folder"))
 
-        line.not_final = line.possibly_treating or any(b.get("final") is False for b in bills)
+        line.not_final = (line.possibly_treating or amounts_missing
+                          or any(b.get("final") is False for b in bills))
         if line.total is None:
             flags.append(RedFlag(name, "No charge amount found anywhere", "ledger and billing folder"))
         lines.append(line)
@@ -218,8 +315,7 @@ def to_markdown(report: AuditReport) -> str:
         "|---|---|---|",
     ]
     out += [f"| {l.provider} | {l.period} | {l.amount} |" for l in report.lines]
-    total = fmt_money(report.total) + ("" if report.total_is_final else " NOT FINAL")
-    out += [f"| **Total** | | **{total}** |", "", "## Red Flags", ""]
+    out += [f"| **Total** | | **{report.total_amount}** |", "", "## Red Flags", ""]
     if not report.flags:
         out.append("None.")
     out += [f"- **{f.provider}**: {f.issue} _(Source: {f.source})_" for f in report.flags]
